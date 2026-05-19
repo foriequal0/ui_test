@@ -102,6 +102,8 @@ available flags:
                 )
             } else if let Some(n) = parse_value("--test-threads", &arg, &mut iter)? {
                 self.threads = Some(n.parse()?);
+            } else if try_skip_intellij_arguments(&arg, &mut iter) {
+                continue;
             } else if arg.starts_with("--") {
                 bail!(
                     "unknown command line flag `{arg}`: {:?}",
@@ -113,6 +115,24 @@ available flags:
         }
         Ok(self)
     }
+}
+
+/// Attempts to skip arguments automatically supplied by IntelliJ:
+/// `--format=json -Z unstable-options --show-output`
+///
+/// Returns:
+/// - `true` if `arg` is supplied by IntelliJ
+/// - `false` if not
+fn try_skip_intellij_arguments(arg: &str, iter: &mut impl Iterator<Item = String>) -> bool {
+    // '--format=json' is supported by `ui_test`
+    if arg == "--show-output" {
+        return true;
+    }
+    if arg == "-Z" {
+        iter.next();
+        return true;
+    }
+    false
 }
 
 /// Attempts to parse either:
